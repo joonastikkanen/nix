@@ -24,7 +24,7 @@ in
       #../modules/hyprland.nix
       #../modules/cosmic.nix
       ../modules/locales.nix
-      ../modules/sound.nix
+      ../modules/desktop-audio
       #../modules/nvidia.nix
       ../modules/amd-gpu.nix
       ../modules/networking.nix
@@ -109,7 +109,6 @@ in
     ledfx
     libreoffice
     nordic
-    pavucontrol
     python3
     python3Packages.pip
     openrgb

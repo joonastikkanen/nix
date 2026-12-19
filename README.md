@@ -2,6 +2,9 @@
 
 Flake-based NixOS and Home Manager configurations for multiple personal machines.
 
+Host-specific instructions live in `hostnames/<hostname>/README.md` and
+module documentation lives alongside each module.
+
 ## Repository Structure
 
 - **`flake.nix`**: Declares inputs (nixpkgs, home-manager, nixos-hardware) and outputs for NixOS and Home Manager configurations
@@ -18,8 +21,7 @@ Flake-based NixOS and Home Manager configurations for multiple personal machines
 
 Start from an installed, bootable NixOS system with internet access and a user
 with `sudo` access. Run these commands on that system, not in the installer.
-The example below uses the `linux` host and the `joonas` user. Other existing
-hosts are `matebook`, `work`, `tikinas`, and `homeassistant`.
+Choose a hostname from `nixosConfigurations` in `flake.nix`.
 
 #### 1. Clone the repository
 
@@ -30,7 +32,7 @@ mkdir -p ~/Documents/git
 cd ~/Documents/git
 nix-shell -p git --run 'git clone https://github.com/joonastikkanen/nix.git'
 cd nix
-export HOST=linux
+export HOST='<hostname>'
 ```
 
 Use the repository directory for all commands below. The first commands enable
@@ -51,9 +53,7 @@ Edit `hostnames/$HOST/configuration.nix` before building:
 - Keep the boot loader settings appropriate for the installed system; copy them
   from `/etc/nixos/configuration.nix` where necessary.
 - Adjust hardware-specific imports (GPU modules and nixos-hardware profiles),
-  networking, and any extra disk mounts. In particular, the `linux` profile
-  imports the AMD GPU module and mounts disks labelled `DATA` and `Barracuda`;
-  remove or adapt those entries if the machine does not have them.
+  networking, and any extra disk mounts.
 - Set `networking.hostName` to the selected hostname.
 - Keep `system.stateVersion` at the value from the fresh installation's
   `/etc/nixos/configuration.nix`. It is not the package release selector.
@@ -91,7 +91,7 @@ Home Manager is separate from the NixOS configuration. As the target user
 
 ```bash
 cd ~/Documents/git/nix
-export HOST=linux
+export HOST='<hostname>'
 nix build "path:.#homeConfigurations.joonas@$HOST.activationPackage" --out-link result-home
 ./result-home/activate
 ```
@@ -111,7 +111,7 @@ task home             # Apply Home Manager with the updated dependencies
 ```
 
 Tasks default to the current hostname and username. Override them when needed,
-for example `task home HOST=linux USER_NAME=joonas`.
+for example `task home HOST="$HOST" USER_NAME=joonas`.
 
 ### Task Runner
 
@@ -126,43 +126,12 @@ task switch           # Apply this machine's NixOS configuration (sudo)
 task home             # Apply this user's Home Manager configuration
 task update           # Update flake.lock without activating changes
 task upgrade          # Update flake.lock and apply this machine's NixOS configuration (sudo)
-task build HOST=matebook
-task home HOST=matebook USER_NAME=joonas
+task build HOST="$HOST"
+task home HOST="$HOST" USER_NAME=joonas
 ```
 
 Tasks use `path:.` to include new, untracked configuration files. Review your
 working-tree changes before running `task switch` or `task home`.
-
-### GNOME desktop (`linux`)
-
-The `linux` host uses GNOME on Wayland with GDM and automatic login. Its Home
-Manager profile configures an Ubuntu-inspired dark desktop with Yaru themes,
-icons and cursors, Ubuntu fonts, a purple wallpaper, the GNOME top bar, and an
-always-visible left dock (Dash to Dock). It includes tray icons (including
-Nextcloud) and **Ctrl+Alt+T** for GNOME Console. New
-terminals use Zsh with Oh My Zsh, Powerlevel10k, suggestions, syntax highlighting,
-and history search with the arrow keys.
-
-GNOME hosts use the GCR SSH agent and GNOME Keyring. The agent socket is
-`$XDG_RUNTIME_DIR/gcr/ssh`; inherited SSH-forwarded sockets are preserved.
-The `linux` Home Manager profile selects the existing `.sshkey` identity and
-links its public key under the matching `.sshkey.pub` name so GCR can discover
-it automatically. Private keys remain in `~/.ssh`, outside the Nix store.
-
-Automatic login cannot unlock a password-protected login keyring by itself.
-Unlock it when prompted on first use; SSH key passphrases can be remembered in
-the keyring. **Passwords and Keys** (Seahorse) manages the keyring.
-
-When changing desktop environments, prepare the system for the next boot and
-apply the user settings, then reboot when ready:
-
-```bash
-sudo nixos-rebuild boot --flake path:.#linux
-task home HOST=linux
-```
-
-After logging into GNOME, check `echo "$SSH_AUTH_SOCK"`, `ssh-add -l`, and
-`systemctl --user status gcr-ssh-agent.socket gcr-ssh-agent.service`.
 
 ### Building a NixOS Configuration
 
@@ -170,12 +139,12 @@ After logging into GNOME, check `echo "$SSH_AUTH_SOCK"`, `ssh-add -l`, and
 sudo nixos-rebuild switch --flake 'path:.#<HOSTNAME>'
 ```
 
-Replace `<HOSTNAME>` with your target machine (e.g., `linux`).
+Replace `<HOSTNAME>` with your target machine's flake output name.
 
 ### Applying Home Manager Changes
 
 ```bash
-home-manager switch --flake .#joonas@<HOSTNAME>
+home-manager switch --flake '.#joonas@<HOSTNAME>'
 ```
 
 ### Updating Dependencies

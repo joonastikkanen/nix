@@ -4,6 +4,7 @@
     ../modules/bash.nix
     ../modules/zsh.nix
     ../modules/gnome.nix
+    ../../hostnames/modules/desktop-audio/home.nix
     ../modules/firefox.nix
     ../modules/freecad-mcp.nix
     ../modules/ssh.nix
